@@ -1,0 +1,54 @@
+# Table Rules
+
+One GM window for every usedtp module's house rules, behind one "Allow house rules (homebrew)" switch. Foundry VTT v14, dnd5e 6.
+
+It is optional. With Table Rules off or removed, each module shows its house rules on its own settings page and keeps its values.
+
+## Install
+Manifest URL: `https://github.com/usedtp/table-rules/releases/latest/download/module.json`
+
+## Requirements
+- usedtp Logger 1.1.2 or newer (installed as a dependency).
+- Modules that register rules: WM5E Auto Masteries 2.10.0+, Light Cantrip 1.4.0+.
+
+## Use
+Game Settings > Configure Settings > Table Rules > Open Table Rules.
+
+- **GM:** tick the master switch, tick rules, Save. Only changed values are written. Cancel discards.
+- **Master off:** 2024 PHB only. Rule rows are disabled and keep their values.
+- **Players:** the same window, read only. Or a notice that the GM keeps the rules private.
+
+**First load:** the master starts off. Any module whose "Allow house rules" was on is set to off. If you were using house rules, tick the master switch and Save.
+
+## Settings (edited in the window)
+| Setting | Default | Meaning |
+|---|---|---|
+| Allow house rules (homebrew) | off | Master switch for every registered module |
+| Players see this window | Read-only list | Or GM only |
+| Chat notice to everyone when a rule changes | off | One public card per Save, with Error and Unclear buttons |
+
+## For module authors
+```js
+// In "setup". Table Rules sets its api in "init".
+const hub = game.modules.get("table-rules");
+if (hub?.active) hub.api.register("my-module", {
+  title: "My Module",
+  allowKey: "allowHomebrew",
+  rules: [
+    { key: "someRule", label: "...", hint: "...", phb: "PHB: ..." },
+    { key: "someChoice", type: "choice", label: "...", phb: "PHB: ...", choices: { off: "...", a: "..." } }
+  ]
+});
+```
+Register your own settings with `config: !game.modules.get("table-rules")?.active`. Add `"recommends"`, never `"requires"`.
+
+Other api: `rules()`, `open()`, `allowed()`. Hook `tableRules.changed` fires after each write with `{ moduleId, key, value }`, in the browser that wrote it.
+
+## Reporting a problem
+"Report a problem" in the window, or Error and Unclear on a chat notice. Both go to usedtp Logger, as do all errors.
+
+## Self-test
+Runs once per new version in the GM's browser. It uses a pretend module and never changes your real house rules.
+
+## Release
+Bump `version` in module.json, add a CHANGELOG entry, push to main. The workflow does the rest.

@@ -1,0 +1,9 @@
+.table-rules .table-rules-body { max-height: 65vh; overflow-y: auto; display: flex; flex-direction: column; gap: 0.5rem; }
+.table-rules .table-rules-control { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.table-rules .table-rules-control label { display: flex; align-items: center; gap: 0.35rem; }
+.table-rules .table-rules-rule { margin-bottom: 0.5rem; }
+.table-rules .hint { margin: 0.1rem 0 0; font-size: var(--font-size-12); opacity: 0.8; }
+.table-rules .table-rules-footer { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 0.5rem; }
+.table-rules .table-rules-footer button { width: auto; }
+.table-rules .table-rules-footer [data-action="report"] { margin-right: auto; }
+.table-rules-notice .table-rules-buttons { display: flex; gap: 0.35rem; }

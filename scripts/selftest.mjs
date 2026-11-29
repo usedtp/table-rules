@@ -36,6 +36,8 @@ export async function suite(t) {
     await set("chatNotice", false);
     await set(MASTER, false);
     await game.settings.set(TEST_ID, "allow", false);
+    // A value left by an interrupted run would make the Save below a no-op.
+    await game.settings.set(TEST_ID, "toggle", false);
 
     await t.step("register: good keys appear in rules(); a missing key is skipped", async () => {
       const result = register(TEST_ID, {

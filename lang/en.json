@@ -1,0 +1,20 @@
+{
+  "TABLERULES": {
+    "title": "Table Rules",
+    "menuLabel": "Open Table Rules",
+    "menuHint": "The house rules in play, in one window.",
+    "master": "Allow house rules (homebrew)",
+    "masterHint": "Off = 2024 PHB only.",
+    "windowSettings": "Window settings (GM)",
+    "playerView": { "name": "Players see this window", "read": "Read-only list", "gm": "GM only" },
+    "chatNotice": "Chat notice to everyone when a rule changes",
+    "private": "The GM keeps the house rules private.",
+    "none": "No active module has registered a house rule.",
+    "on": "On",
+    "off": "Off",
+    "report": "Report a problem",
+    "cancel": "Cancel",
+    "save": "Save",
+    "notice": { "title": "House rules changed", "error": "Error", "unclear": "Unclear" }
+  }
+}

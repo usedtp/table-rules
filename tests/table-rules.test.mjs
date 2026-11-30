@@ -230,4 +230,17 @@ await t("main: api at init, menu open to players, reconcile on ready", async () 
   assert.ok(calls.some(c => c[0] === "info" && c[1] === "ready"));
 });
 
+await t("dryRunSetup (shared dry run, usedtp Logger 1.3.0) returns the suite and registers the hub settings only when missing", async () => {
+  const selftest = await import("../scripts/selftest.mjs");
+  defs.delete("table-rules.chatNotice");
+  vals.set("table-rules.allowHouseRules", true);
+  const masterDef = defs.get("table-rules.allowHouseRules");
+  const setup = await selftest.dryRunSetup();
+  assert.equal(setup.suite, selftest.suite);
+  assert.equal(setup.title, "Table Rules");
+  assert.ok(defs.has("table-rules.chatNotice"), "a missing hub setting is registered for the branch");
+  assert.equal(defs.get("table-rules.allowHouseRules"), masterDef, "an installed setting is not registered again");
+  assert.equal(vals.get("table-rules.allowHouseRules"), true, "an installed value is left alone");
+});
+
 console.log(`table-rules: ${n} tests passed`);

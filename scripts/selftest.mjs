@@ -1,4 +1,4 @@
-import { MODULE_ID, MASTER, hubValue } from "./settings.mjs";
+import { MODULE_ID, MASTER, hubValue, registerSettings } from "./settings.mjs";
 import { register, unregister, rules } from "./registry.mjs";
 import { applyChanges, reconcile } from "./sync.mjs";
 import { open } from "./app.mjs";
@@ -97,4 +97,13 @@ export async function suite(t) {
     // Restored directly: the real modules were never changed, so no write-through is wanted.
     for (const [key, value] of Object.entries(before)) await set(key, value);
   }
+}
+
+/**
+ * How usedtp Logger's shared dry run (UsedtpLogger.selfTest.dryRun) runs this branch before it is installed.
+ * The hub settings are registered only where the installed copy has not, so installed values are kept.
+ */
+export async function dryRunSetup() {
+  registerSettings();
+  return { suite, title: "Table Rules" };
 }

@@ -93,11 +93,12 @@ export async function suite(t) {
 
     await t.step("api write: api.applyChanges is the same one-Save write other modules call", async () => {
       const api = game.modules.get(MODULE_ID).api;
-      t.equal(typeof api.applyChanges, "function", "api.applyChanges exists");
+      // Wiring (api object is main.mjs:9) is asserted in the Node test; a dry run sets it in dryRunSetup.
+      t.equal(typeof api.applyChanges, "function", "api.applyChanges exists"); // asserts: scripts/main.mjs:9
       await set("chatNotice", false);
       const done = await api.applyChanges([{ moduleId: TEST_ID, key: "toggle", value: false }, { moduleId: TEST_ID, key: "toggle", value: true }], { only, whisper: true });
-      t.equal(done.length, 1, "number of changes written");
-      t.equal(game.settings.get(TEST_ID, "toggle"), true, "toggle written through the api");
+      t.equal(done.length, 1, "number of changes written"); // asserts: scripts/sync.mjs:61 (done.push) and :75
+      t.equal(game.settings.get(TEST_ID, "toggle"), true, "toggle written through the api"); // asserts: scripts/sync.mjs:60 (write)
       await game.settings.set(TEST_ID, "toggle", false);
     });
   } finally {

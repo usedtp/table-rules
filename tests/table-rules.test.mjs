@@ -222,7 +222,8 @@ await t("main: api at init, menu open to players, reconcile on ready", async () 
   reset();
   await import("../scripts/main.mjs");
   await Promise.all(hookFns.init.map(f => f()));
-  assert.deepEqual(Object.keys(mods["table-rules"].api), ["register", "rules", "open", "allowed"]);
+  assert.deepEqual(Object.keys(mods["table-rules"].api), ["register", "rules", "open", "allowed", "applyChanges"]);
+  assert.equal(mods["table-rules"].api.applyChanges, sync.applyChanges);
   assert.equal(defs.get("menu:table-rules.window").restricted, false);
   vals.set("lc.allowHomebrew", true);
   await Promise.all(hookFns.ready.map(f => f()));

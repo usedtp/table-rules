@@ -90,6 +90,16 @@ export async function suite(t) {
       t.ok(cards[0].content.includes('data-table-rules-report="unclear"'), "report buttons");
       await cards[0].delete();
     });
+
+    await t.step("api write: api.applyChanges is the same one-Save write other modules call", async () => {
+      const api = game.modules.get(MODULE_ID).api;
+      t.equal(typeof api.applyChanges, "function", "api.applyChanges exists");
+      await set("chatNotice", false);
+      const done = await api.applyChanges([{ moduleId: TEST_ID, key: "toggle", value: false }, { moduleId: TEST_ID, key: "toggle", value: true }], { only, whisper: true });
+      t.equal(done.length, 1, "number of changes written");
+      t.equal(game.settings.get(TEST_ID, "toggle"), true, "toggle written through the api");
+      await game.settings.set(TEST_ID, "toggle", false);
+    });
   } finally {
     try { await app?.close(); } catch (err) { /* already closed */ }
     unregister(TEST_ID);
@@ -105,5 +115,8 @@ export async function suite(t) {
  */
 export async function dryRunSetup() {
   registerSettings();
+  // The branch's api, so the live step tests this commit and not the installed copy.
+  const mod = game.modules.get(MODULE_ID);
+  if (mod) mod.api = { ...mod.api, applyChanges };
   return { suite, title: "Table Rules" };
 }

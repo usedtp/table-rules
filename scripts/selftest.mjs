@@ -96,7 +96,9 @@ export async function suite(t) {
       // Wiring (api object is main.mjs:9) is asserted in the Node test; a dry run sets it in dryRunSetup.
       t.equal(typeof api.applyChanges, "function", "api.applyChanges exists"); // asserts: scripts/main.mjs:9
       await set("chatNotice", false);
-      const done = await api.applyChanges([{ moduleId: TEST_ID, key: "toggle", value: false }, { moduleId: TEST_ID, key: "toggle", value: true }], { only, whisper: true });
+      // The chat-notice step above leaves the toggle true: start from false so exactly one change is written.
+      await game.settings.set(TEST_ID, "toggle", false);
+      const done = await api.applyChanges([{ moduleId: TEST_ID, key: "toggle", value: true }], { only, whisper: true });
       t.equal(done.length, 1, "number of changes written"); // asserts: scripts/sync.mjs:61 (done.push) and :75
       t.equal(game.settings.get(TEST_ID, "toggle"), true, "toggle written through the api"); // asserts: scripts/sync.mjs:60 (write)
       await game.settings.set(TEST_ID, "toggle", false);

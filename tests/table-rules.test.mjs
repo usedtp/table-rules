@@ -246,3 +246,4 @@ await t("dryRunSetup (shared dry run, usedtp Logger 1.3.0) returns the suite and
 });
 
 console.log(`table-rules: ${n} tests passed`);
+process.exit(process.exitCode ? 1 : 0);

@@ -42,7 +42,7 @@ if (hub?.active) hub.api.register("my-module", {
 ```
 Register your own settings with `config: !game.modules.get("table-rules")?.active`. Add `"recommends"`, never `"requires"`.
 
-Other api: `rules()`, `open()`, `allowed()`. Hook `tableRules.changed` fires after each write with `{ moduleId, key, value }`, in the browser that wrote it.
+Other api: `rules()`, `open()`, `allowed()`, `applyChanges(changes, { only, whisper })` (GM only, one Save). Hook `tableRules.changed` fires after each write with `{ moduleId, key, value }`, in the browser that wrote it.
 
 ## Reporting a problem
 "Report a problem" in the window, or Error and Unclear on a chat notice. Both go to usedtp Logger, as do all errors.

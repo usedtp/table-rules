@@ -2,7 +2,7 @@
   "id": "table-rules",
   "title": "Table Rules",
   "description": "One GM window for the house rules of usedtp modules, behind one \"Allow house rules (homebrew)\" switch. Optional: every module still works without it.",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "authors": [{ "name": "Mick Kitor" }],
   "compatibility": { "minimum": "14", "verified": "14.371" },
   "esmodules": ["scripts/main.mjs"],

@@ -222,7 +222,8 @@ await t("main: api at init, menu open to players, reconcile on ready", async () 
   reset();
   await import("../scripts/main.mjs");
   await Promise.all(hookFns.init.map(f => f()));
-  assert.deepEqual(Object.keys(mods["table-rules"].api), ["register", "rules", "open", "allowed"]);
+  assert.deepEqual(Object.keys(mods["table-rules"].api), ["register", "rules", "open", "allowed", "applyChanges"]);
+  assert.equal(mods["table-rules"].api.applyChanges, sync.applyChanges);
   assert.equal(defs.get("menu:table-rules.window").restricted, false);
   vals.set("lc.allowHomebrew", true);
   await Promise.all(hookFns.ready.map(f => f()));
@@ -238,9 +239,11 @@ await t("dryRunSetup (shared dry run, usedtp Logger 1.3.0) returns the suite and
   const setup = await selftest.dryRunSetup();
   assert.equal(setup.suite, selftest.suite);
   assert.equal(setup.title, "Table Rules");
+  assert.equal(mods["table-rules"].api.applyChanges, sync.applyChanges, "the dry run's api is the branch's");
   assert.ok(defs.has("table-rules.chatNotice"), "a missing hub setting is registered for the branch");
   assert.equal(defs.get("table-rules.allowHouseRules"), masterDef, "an installed setting is not registered again");
   assert.equal(vals.get("table-rules.allowHouseRules"), true, "an installed value is left alone");
 });
 
 console.log(`table-rules: ${n} tests passed`);
+process.exit(process.exitCode ? 1 : 0);

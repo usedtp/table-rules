@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.0
+- The api has `applyChanges(changes, { only, whisper })`: the same one-Save write the window uses, for other modules (GM only; returns [] for a player). Nothing changes in play.
+
 ## 0.1.1
 - The self-test can be dry-run from a pushed commit with usedtp Logger's shared dry run (`dryRunSetup()` in scripts/selftest.mjs). No change in play.
 

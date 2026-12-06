@@ -1,12 +1,12 @@
 import { log } from "./diag.mjs";
 import { MODULE_ID, registerSettings, allowed } from "./settings.mjs";
 import { register, rules } from "./registry.mjs";
-import { reconcile } from "./sync.mjs";
+import { applyChanges, reconcile } from "./sync.mjs";
 import { bindNotice } from "./notice.mjs";
 import { appClass, open } from "./app.mjs";
 import { suite } from "./selftest.mjs";
 
-const api = { register, rules, open, allowed };
+const api = { register, rules, open, allowed, applyChanges };
 
 // Modules register their rules in "setup", so the api must exist at "init".
 Hooks.once("init", () => log().guard("init", () => {

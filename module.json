@@ -2,7 +2,7 @@
   "id": "table-rules",
   "title": "Table Rules",
   "description": "One GM window for the house rules of usedtp modules, behind one \"Allow house rules (homebrew)\" switch. Optional: every module still works without it.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "authors": [{ "name": "Mick Kitor" }],
   "compatibility": { "minimum": "14", "verified": "14.371" },
   "esmodules": ["scripts/main.mjs"],
@@ -15,13 +15,13 @@
         "id": "usedtp-logger",
         "type": "module",
         "manifest": "https://github.com/usedtp/usedtp-logger/releases/latest/download/module.json",
-        "compatibility": { "minimum": "1.1.2" }
+        "compatibility": { "minimum": "1.3.0" }
       }
     ]
   },
   "url": "https://github.com/usedtp/table-rules",
   "manifest": "https://github.com/usedtp/table-rules/releases/latest/download/module.json",
-  "download": "https://github.com/usedtp/table-rules/releases/download/0.1.0/module.zip",
+  "download": "https://github.com/usedtp/table-rules/releases/download/0.2.1/module.zip",
   "bugs": "https://github.com/usedtp/table-rules/issues",
   "readme": "https://github.com/usedtp/table-rules#readme",
   "changelog": "https://github.com/usedtp/table-rules/blob/main/CHANGELOG.md",

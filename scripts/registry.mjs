@@ -1,4 +1,5 @@
 import { log } from "./diag.mjs";
+import { checkRule } from "./contract.mjs";
 
 /*
  * Which house rules exist. Each module keeps its own setting keys; only their descriptions are held here,
@@ -25,11 +26,11 @@ export function register(moduleId, { title, allowKey, rules = [] } = {}) {
     return { registered: false, skipped };
   }
   const kept = [];
-  for (const rule of rules) {
+  for (const rule of Array.isArray(rules) ? rules : []) {
+    const why = checkRule(rule);
+    if (why) { skip(rule?.key ?? null, `${why}, rule skipped`); continue; }
+    if (!exists(moduleId, rule.key)) { skip(rule.key, `setting "${rule.key}" does not exist, rule skipped`); continue; }
     const type = rule.type ?? "boolean";
-    if (!rule.key || !exists(moduleId, rule.key)) { skip(rule.key ?? null, `setting "${rule.key}" does not exist, rule skipped`); continue; }
-    if (type !== "boolean" && type !== "choice") { skip(rule.key, `unknown rule type "${type}", rule skipped`); continue; }
-    if (type === "choice" && !Object.keys(rule.choices ?? {}).length) { skip(rule.key, "choice rule has no choices, rule skipped"); continue; }
     kept.push({
       key: rule.key, type, label: rule.label ?? rule.key, hint: rule.hint ?? "", phb: rule.phb ?? "",
       ...(type === "choice" ? { choices: { ...rule.choices } } : {})

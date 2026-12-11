@@ -16,7 +16,7 @@ Game Settings > Configure Settings > Table Rules > Open Table Rules.
 
 - **GM:** tick the master switch, tick rules, Save. Only changed values are written. Cancel discards.
 - **Master off:** 2024 PHB only. Rule rows are disabled and keep their values.
-- **Players:** the same window, read only. Or a notice that the GM keeps the rules private.
+- **Players:** the same window, read only. Or, if the GM hides it, a notice saying so.
 
 **First load:** the master starts off. Any module whose "Allow house rules" was on is set to off. If you were using house rules, tick the master switch and Save.
 
@@ -28,6 +28,8 @@ Game Settings > Configure Settings > Table Rules > Open Table Rules.
 | Chat notice to everyone when a rule changes | off | One public card per Save, with Error and Unclear buttons |
 
 ## For module authors
+Contract version 1 (`api.contract`). Anything below changes only with a new contract number and a major CHANGELOG note.
+
 ```js
 // In "setup". Table Rules sets its api in "init".
 const hub = game.modules.get("table-rules");
@@ -40,9 +42,22 @@ if (hub?.active) hub.api.register("my-module", {
   ]
 });
 ```
-Register your own settings with `config: !game.modules.get("table-rules")?.active`. Add `"recommends"`, never `"requires"`.
+Register your own settings with `config: !game.modules.get("table-rules")?.active`. Add `"recommends"`, never `"requires"`. React to a change with your own setting's `onChange`, which runs on every client.
 
-Other api: `rules()`, `open()`, `allowed()`, `applyChanges(changes, { only, whisper })` (GM only, one Save). Hook `tableRules.changed` fires after each write with `{ moduleId, key, value }`, in the browser that wrote it.
+| api | What it does |
+|---|---|
+| `register(moduleId, def)` | Lists your rules. Returns `{ registered, skipped }`. A rule is skipped if its setting is not registered, it has no key, an unknown `type` or a choice rule has no choices. |
+| `check(def)` | The same shape checks without Foundry: `{ ok, problems: [[key, reason]] }`. |
+| `rules()` | Every registered module with its current values. |
+| `allowed()` | The master switch. |
+| `setAllowed(value, { notice })` | GM only. Sets the master and every registered module's allow key with it. Never write `allowHouseRules` with `game.settings.set`: that skips your allow key. |
+| `applyChanges(changes, { notice })` | GM only. One Save of `[{ moduleId, key, value }]`. Only the hub's keys and registered allow and rule keys, with a value of their type, are written. Returns `{ done, rejected }`; each rejected change has a `reason`. `notice`: `"all"` (default, public card), `"gm"` (whispered to GMs) or `"none"`; a card is posted only while the chat notice setting is on. |
+| `open()` | Opens the window. |
+| `MASTER`, `WINDOW_ID`, `ruleInput(moduleId, key)` | The master setting key, the window id and the CSS selector of a rule's control, for self-tests. |
+
+Node tests can run the same checks: add the devDependency `"table-rules": "github:usedtp/table-rules#<commit sha>"` and `import { check } from "table-rules/contract"`.
+
+Every rule value is a world setting, so any client can read it. "GM only" hides the window, not the values.
 
 ## Reporting a problem
 "Report a problem" in the window, or Error and Unclear on a chat notice. Both go to usedtp Logger, as do all errors.

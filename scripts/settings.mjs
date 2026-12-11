@@ -1,5 +1,7 @@
-export const MODULE_ID = "table-rules";
-export const MASTER = "allowHouseRules";
+import { HUB_ID, MASTER } from "./contract.mjs";
+
+export { MASTER };
+export const MODULE_ID = HUB_ID;
 
 /** The hub's own settings. They are edited in the Table Rules window, not on the settings page. */
 export function registerSettings() {

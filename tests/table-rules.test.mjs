@@ -357,3 +357,15 @@ t("self-test never writes the hub's own settings and whispers its card (TR-2, TR
   assert.ok(!registry.rules().some(m => m.moduleId === "table-rules-test"), "pretend module unregistered");
   vals.set("table-rules.allowHouseRules", false);
 });
+
+t("consumer text is escaped in the window and on the notice card (TR-9)", () => {
+  reset();
+  const bad = "<img src=x onerror=alert(1)>";
+  game.settings.register("lc", "evil", { scope: "world", default: "a" });
+  registry.register("lc", { title: bad, allowKey: "allowHomebrew", rules: [{ key: "evil", type: "choice", label: bad, hint: bad, phb: bad, choices: { a: bad, [bad]: "b" } }] });
+  for (const html of [app.windowHTML(app.viewModel()), app.windowHTML({ ...app.viewModel(), gm: false }), notice.noticeHTML([{ label: bad, text: bad }])]) {
+    assert.doesNotMatch(html, /<img/);
+    assert.match(html, /&lt;img/);
+  }
+  registry.register("lc", { title: "Light", allowKey: "allowHomebrew", rules: [{ key: "dark", label: "Goes dark" }] });
+});

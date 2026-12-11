@@ -1,15 +1,18 @@
-import { MODULE_ID, MASTER, hubValue, registerSettings } from "./settings.mjs";
+import { MODULE_ID, allowed, registerSettings } from "./settings.mjs";
 import { register, unregister, rules } from "./registry.mjs";
-import { save, reconcile } from "./sync.mjs";
-import { open } from "./app.mjs";
+import { save, reconcile, writeThrough } from "./sync.mjs";
+import { appClass } from "./app.mjs";
+import { ruleInput } from "./contract.mjs";
 import { api } from "./api.mjs";
 
 /*
- * Live self-test, run by usedtp Logger once per module version. It registers a pretend module and limits
- * every write-through and reconcile to it, so the real modules' house rules are never touched.
+ * Live self-test, run by usedtp Logger once per module version. It registers a pretend module and limits every
+ * write-through and reconcile to it. It never writes the hub's own settings (master, player view, chat notice), so a
+ * run cut short by a reload or crash cannot change the world's house rules (TR-2).
  */
 
 export const TEST_ID = "table-rules-test";
+export const TEST_WINDOW_ID = "table-rules-selftest";
 const only = [TEST_ID];
 
 function registerTestSettings() {
@@ -22,20 +25,15 @@ function registerTestSettings() {
 /** Remove the pretend module's stored values from the world. */
 async function forgetTestValues() {
   for (const key of ["allow", "toggle"]) {
-    try { await game.settings.storage.get("world").getSetting?.(`${TEST_ID}.${key}`)?.delete(); } catch (err) { /* never stored */ }
+    try { await game.settings.storage.get("world").getSetting?.(`${TEST_ID}.${key}`)?.delete(); } catch { /* never stored */ }
   }
 }
 
 export async function suite(t) {
-  const before = Object.fromEntries([MASTER, "playerView", "chatNotice"].map(k => [k, hubValue(k)]));
-  const set = (key, value) => game.settings.set(MODULE_ID, key, value);
   const allow = () => game.settings.get(TEST_ID, "allow");
-  const master = value => save([{ moduleId: MODULE_ID, key: MASTER, value }], { only });
   let app = null;
   try {
     registerTestSettings();
-    await set("chatNotice", false);
-    await set(MASTER, false);
     await game.settings.set(TEST_ID, "allow", false);
     // A value left by an interrupted run would make the Save below a no-op.
     await game.settings.set(TEST_ID, "toggle", false);
@@ -54,24 +52,26 @@ export async function suite(t) {
       t.equal(mine?.rules.map(r => r.key).join(), "toggle", "listed rules");
     });
 
-    await t.step("master on writes the allow setting true; off writes it false", async () => {
-      await master(true);
+    await t.step("write-through: master on writes the allow setting true; off writes it false", async () => {
+      await writeThrough(true, { only });
       t.equal(allow(), true, "allow after master on");
-      await master(false);
+      await writeThrough(false, { only });
       t.equal(allow(), false, "allow after master off");
     });
 
     await t.step("reconcile brings an allow setting that is out of step back to the master", async () => {
       t.ok(game.users.activeGM?.isSelf, "this browser is the active GM (reconcile runs only there)");
-      await game.settings.set(TEST_ID, "allow", true);
+      await game.settings.set(TEST_ID, "allow", !allowed());
       await reconcile({ only });
-      t.equal(allow(), false, "allow after reconcile");
+      t.equal(allow(), allowed(), "allow after reconcile");
     });
 
-    await t.step("window: GM sees the test section with its rows disabled while the master is off", async () => {
-      app = open();
-      const row = await t.waitFor(() => app.element?.querySelector(`[name="rule:${TEST_ID}:toggle"]`), { message: "test rule row" });
-      t.ok(row.disabled, "row disabled");
+    await t.step("window: a test copy shows the test section, rows disabled only while the master is off", async () => {
+      // Its own id, so the GM's open Table Rules window is left alone (TR-8).
+      app = new (appClass())({ id: TEST_WINDOW_ID });
+      app.render({ force: true });
+      const row = await t.waitFor(() => app.element?.querySelector(ruleInput(TEST_ID, "toggle")), { message: "test rule row" });
+      t.equal(row.disabled, !allowed(), "row disabled matches the master");
       t.ok(app.element.querySelector('[name="master"]'), "master checkbox");
       t.ok(app.element.querySelector('[name="playerView"]'), "window settings");
       t.ok(app.element.textContent.includes("PHB: test."), "PHB line");
@@ -79,13 +79,14 @@ export async function suite(t) {
       app = null;
     });
 
-    await t.step("chat notice: one Save posts one card listing the change", async () => {
-      await set("chatNotice", true);
+    await t.step("chat notice: one Save posts one card, whispered to GMs, listing the change", async () => {
       const mine = () => game.messages.contents.filter(m => m.flags?.[MODULE_ID]?.changes?.some(c => c.moduleId === TEST_ID));
       const old = new Set(mine().map(m => m.id));
-      await save([{ moduleId: TEST_ID, key: "toggle", value: true }], { only, notice: "gm" });
+      // force posts the card without turning on the world's chat notice setting.
+      await save([{ moduleId: TEST_ID, key: "toggle", value: true }], { only, notice: "gm", force: true });
       const cards = await t.waitFor(() => { const c = mine().filter(m => !old.has(m.id)); return c.length ? c : null; }, { message: "notice card" });
       t.equal(cards.length, 1, "number of cards");
+      t.ok(cards[0].whisper?.length > 0, "whispered, not public");
       t.ok(/Test rule: /.test(cards[0].content), "card names the change");
       t.ok(cards[0].content.includes('data-table-rules-report="unclear"'), "report buttons");
       await cards[0].delete();
@@ -95,20 +96,17 @@ export async function suite(t) {
       const api = game.modules.get(MODULE_ID).api;
       // Wiring (api.mjs) is asserted in the Node test; a dry run sets it in dryRunSetup.
       t.equal(typeof api.applyChanges, "function", "api.applyChanges exists");
-      await set("chatNotice", false);
       // The chat-notice step above leaves the toggle true: start from false so exactly one change is written.
       await game.settings.set(TEST_ID, "toggle", false);
-      const { done } = await api.applyChanges([{ moduleId: TEST_ID, key: "toggle", value: true }], { notice: "none" });
-      t.equal(done.length, 1, "number of changes written"); // asserts: sync.mjs save (done.push)
-      t.equal(game.settings.get(TEST_ID, "toggle"), true, "toggle written through the api"); // asserts: sync.mjs write
-      await game.settings.set(TEST_ID, "toggle", false);
+      const { done, rejected } = await api.applyChanges([{ moduleId: TEST_ID, key: "toggle", value: true }, { moduleId: TEST_ID, key: "nope", value: true }], { notice: "none" });
+      t.equal(done.length, 1, "number of changes written");
+      t.equal(rejected.length, 1, "unregistered key rejected");
+      t.equal(game.settings.get(TEST_ID, "toggle"), true, "toggle written through the api");
     });
   } finally {
-    try { await app?.close(); } catch (err) { /* already closed */ }
+    try { await app?.close(); } catch { /* already closed */ }
     unregister(TEST_ID);
     await forgetTestValues();
-    // Restored directly: the real modules were never changed, so no write-through is wanted.
-    for (const [key, value] of Object.entries(before)) await set(key, value);
   }
 }
 

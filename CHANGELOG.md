@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+- The self-test no longer writes the master switch or the chat notice setting. Before, a reload during a run could leave the master off, and the next load then turned off every module's house rules.
+- The self-test opens its own copy of the window, so the GM's open Table Rules window and unsaved edits are left alone. Its test card is whispered to GMs.
+
 ## 0.3.1
 - The Error and Unclear buttons on a "House rules changed" card work only when a GM wrote the card. A look-alike card posted by a player shows no buttons. A click reads the card again, so an edited or deleted card reports nothing.
 

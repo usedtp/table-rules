@@ -5,6 +5,7 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 ## CI and tests
 - CI is the shared usedtp workflow, pinned by SHA in .github/workflows/check.yml (both the `uses` SHA and `ci-ref`). Tests import the shared mock from the devDependency `usedtp-logger` (same SHA); `npm install` once before `npm test`. (2026-12-11)
 - Tests run on kit v2 (`installWorld`, usedtp-logger bd31fd3): chat cards are the kit's ChatMessage documents (`env.message()`, `env.cards` from the create hook), the logger is the kit's `UsedtpLogger.forModule`. Still added in tests/helpers/env.mjs, marked KIT-GAP: setting definitions (`game.settings.settings`), `registerMenu`, `settings.storage`, `ApplicationV2`, `user.isSelf`. (2026-12-11)
+- Coverage floor is on: coverage-baseline.json holds each scripts/ file's line percent; `npm run check` and CI fail when a file drops below it or a new scripts/ file is loaded by no test. After adding tests, raise the figures with `node node_modules/usedtp-logger/ci/coverage.mjs --write`. Lowest: diag.mjs 72 (logger-missing paths), app.mjs 85 (render needs a real DOM). All tests are node:test; none wait on real timers. (2026-12-11)
 - The shared check fails a module whose usedtp-logger minimum is below an API it calls. table-rules exported `dryRunSetup` (logger 1.3.0) while requiring 1.1.2; fixed in 0.2.1. (2026-12-11, ci/check-module.mjs run locally)
 
 ## Contract (0.3.0)

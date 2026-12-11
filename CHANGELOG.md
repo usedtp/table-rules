@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+- Stable contract for other modules (contract 1, README "For module authors"): `api.contract`, `MASTER`, `WINDOW_ID`, `ruleInput()`, `check()`, `setAllowed()`. The api object can no longer be changed by other code.
+- `applyChanges` writes only registered house rules and the hub's own settings, with a value of their type. Anything else is rejected with a reason instead of being written, and one bad change no longer stops the rest. It now returns `{ done, rejected }` and takes `{ notice: "all" | "gm" | "none" }`; the old `whisper: true` still means "gm". The test-only `only` option is gone from the api.
+- The window warns when a Save had changes it could not write.
+- The `tableRules.changed` hook is removed: it fired only in the browser that saved. Use your own setting's `onChange`.
+- The players' notice now says the GM has hidden the window. It no longer promises the values are private: any client can read them.
+
 ## 0.2.1
 - Requires usedtp Logger 1.3.0, the first version with the shared dry run this module uses. 1.1.2 passed Foundry's check and then failed the dry run. Nothing changes in play.
 - Every PR now runs the shared usedtp checks. Tests use the shared Foundry mock and print only failures.

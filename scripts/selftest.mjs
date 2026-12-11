@@ -1,7 +1,8 @@
 import { MODULE_ID, MASTER, hubValue, registerSettings } from "./settings.mjs";
 import { register, unregister, rules } from "./registry.mjs";
-import { applyChanges, reconcile } from "./sync.mjs";
+import { save, reconcile } from "./sync.mjs";
 import { open } from "./app.mjs";
+import { api } from "./api.mjs";
 
 /*
  * Live self-test, run by usedtp Logger once per module version. It registers a pretend module and limits
@@ -29,7 +30,7 @@ export async function suite(t) {
   const before = Object.fromEntries([MASTER, "playerView", "chatNotice"].map(k => [k, hubValue(k)]));
   const set = (key, value) => game.settings.set(MODULE_ID, key, value);
   const allow = () => game.settings.get(TEST_ID, "allow");
-  const master = value => applyChanges([{ moduleId: MODULE_ID, key: MASTER, value }], { only });
+  const master = value => save([{ moduleId: MODULE_ID, key: MASTER, value }], { only });
   let app = null;
   try {
     registerTestSettings();
@@ -82,8 +83,7 @@ export async function suite(t) {
       await set("chatNotice", true);
       const mine = () => game.messages.contents.filter(m => m.flags?.[MODULE_ID]?.changes?.some(c => c.moduleId === TEST_ID));
       const old = new Set(mine().map(m => m.id));
-      await applyChanges([{ moduleId: TEST_ID, key: "toggle", value: true }],
-        { only, whisper: game.users.filter(u => u.isGM).map(u => u.id) });
+      await save([{ moduleId: TEST_ID, key: "toggle", value: true }], { only, notice: "gm" });
       const cards = await t.waitFor(() => { const c = mine().filter(m => !old.has(m.id)); return c.length ? c : null; }, { message: "notice card" });
       t.equal(cards.length, 1, "number of cards");
       t.ok(/Test rule: /.test(cards[0].content), "card names the change");
@@ -93,14 +93,14 @@ export async function suite(t) {
 
     await t.step("api write: api.applyChanges is the same one-Save write other modules call", async () => {
       const api = game.modules.get(MODULE_ID).api;
-      // Wiring (api object is main.mjs:9) is asserted in the Node test; a dry run sets it in dryRunSetup.
-      t.equal(typeof api.applyChanges, "function", "api.applyChanges exists"); // asserts: scripts/main.mjs:9
+      // Wiring (api.mjs) is asserted in the Node test; a dry run sets it in dryRunSetup.
+      t.equal(typeof api.applyChanges, "function", "api.applyChanges exists");
       await set("chatNotice", false);
       // The chat-notice step above leaves the toggle true: start from false so exactly one change is written.
       await game.settings.set(TEST_ID, "toggle", false);
-      const done = await api.applyChanges([{ moduleId: TEST_ID, key: "toggle", value: true }], { only, whisper: true });
-      t.equal(done.length, 1, "number of changes written"); // asserts: scripts/sync.mjs:61 (done.push) and :75
-      t.equal(game.settings.get(TEST_ID, "toggle"), true, "toggle written through the api"); // asserts: scripts/sync.mjs:60 (write)
+      const { done } = await api.applyChanges([{ moduleId: TEST_ID, key: "toggle", value: true }], { notice: "none" });
+      t.equal(done.length, 1, "number of changes written"); // asserts: sync.mjs save (done.push)
+      t.equal(game.settings.get(TEST_ID, "toggle"), true, "toggle written through the api"); // asserts: sync.mjs write
       await game.settings.set(TEST_ID, "toggle", false);
     });
   } finally {
@@ -120,6 +120,6 @@ export async function dryRunSetup() {
   registerSettings();
   // The branch's api, so the live step tests this commit and not the installed copy.
   const mod = game.modules.get(MODULE_ID);
-  if (mod) mod.api = { ...mod.api, applyChanges };
+  if (mod) mod.api = api;
   return { suite, title: "Table Rules" };
 }

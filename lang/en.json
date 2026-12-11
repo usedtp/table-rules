@@ -6,15 +6,24 @@
     "master": "Allow house rules (homebrew)",
     "masterHint": "Off = 2024 PHB only.",
     "windowSettings": "Window settings (GM)",
-    "playerView": { "name": "Players see this window", "read": "Read-only list", "gm": "GM only" },
+    "playerView": {
+      "name": "Players see this window",
+      "read": "Read-only list",
+      "gm": "GM only"
+    },
     "chatNotice": "Chat notice to everyone when a rule changes",
-    "private": "The GM keeps the house rules private.",
+    "private": "The GM has hidden this window.",
     "none": "No active module has registered a house rule.",
     "on": "On",
     "off": "Off",
     "report": "Report a problem",
     "cancel": "Cancel",
     "save": "Save",
-    "notice": { "title": "House rules changed", "error": "Error", "unclear": "Unclear" }
+    "notice": {
+      "title": "House rules changed",
+      "error": "Error",
+      "unclear": "Unclear"
+    },
+    "rejected": "Some changes were not saved: they are not registered house rules or have a value the rule does not take. See usedtp Logger."
   }
 }

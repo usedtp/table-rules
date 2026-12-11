@@ -3,6 +3,7 @@ import { MODULE_ID, MASTER, allowed, hubValue } from "./settings.mjs";
 import { rules } from "./registry.mjs";
 import { applyChanges } from "./sync.mjs";
 import { esc } from "./notice.mjs";
+import { WINDOW_ID } from "./contract.mjs";
 
 const loc = key => game.i18n.localize(`TABLERULES.${key}`);
 
@@ -92,14 +93,19 @@ export function appClass() {
   const { ApplicationV2 } = foundry.applications.api;
   AppClass = class TableRulesApp extends ApplicationV2 {
     static DEFAULT_OPTIONS = {
-      id: MODULE_ID,
+      id: WINDOW_ID,
       tag: "form",
       classes: ["table-rules"],
       window: { title: "TABLERULES.title", icon: "fa-solid fa-scale-balanced", resizable: true },
       position: { width: 540, height: "auto" },
       form: {
         closeOnSubmit: true,
-        handler: function (event, form) { return log().guard("save", () => applyChanges(readForm(form))); }
+        handler: function (event, form) {
+          return log().guard("save", async () => {
+            const { rejected } = await applyChanges(readForm(form));
+            if (rejected.length) ui.notifications.warn(loc("rejected"));
+          });
+        }
       },
       actions: {
         cancel: function () { return log().guard("cancel", () => this.close()); },
@@ -126,7 +132,7 @@ export function appClass() {
 }
 
 export function open() {
-  const app = foundry.applications.instances?.get(MODULE_ID) ?? new (appClass())();
+  const app = foundry.applications.instances?.get(WINDOW_ID) ?? new (appClass())();
   app.render({ force: true });
   return app;
 }

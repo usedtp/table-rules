@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.4.0
+- Requires usedtp Logger 1.9.0 and uses its shipped adapter (scripts/diag.mjs). Without the logger, a report now says it was not saved instead of "queued". Nothing else changes in play.
+
 ## 0.3.2
 - The self-test no longer writes the master switch or the chat notice setting. Before, a reload during a run could leave the master off, and the next load then turned off every module's house rules.
 - The self-test opens its own copy of the window, so the GM's open Table Rules window and unsaved edits are left alone. Its test card is whispered to GMs.

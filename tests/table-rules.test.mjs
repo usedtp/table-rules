@@ -172,7 +172,7 @@ await t("error reaches the logger when a write fails; other changes still save",
   const e = env.at("error")[0];
   assert.equal(e.msg, "setting write failed");
   assert.equal(e.err.message, "write refused");
-  assert.deepEqual(env.registered, [["table-rules", { title: "Table Rules" }]]);
+  assert.ok(env.registered.length && env.registered.every(([id, o]) => id === "table-rules" && o.title === "Table Rules"), "logs through the shipped adapter");
 });
 
 await t("window: GM rows disabled while the master is off, enabled when on", () => {

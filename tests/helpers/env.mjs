@@ -29,6 +29,8 @@ export function setup() {
   const logger = game.modules.get("usedtp-logger").api;
   const reg = logger.register;
   logger.register = (id, o) => { env.registered.push([id, o]); return reg(id, o); };
+  // The shipped adapter (scripts/diag.mjs, logger 1.9.0) asks UsedtpLogger.forModule.
+  globalThis.UsedtpLogger = { forModule: (id, o) => logger.register(id, o) };
 
   const callAll = Hooks.callAll;
   Hooks.callAll = (name, ...a) => { env.hookCalls.push([name, ...a]); return callAll(name, ...a); };

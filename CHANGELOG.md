@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1
+- Requires usedtp Logger 1.3.0, the first version with the shared dry run this module uses. 1.1.2 passed Foundry's check and then failed the dry run. Nothing changes in play.
+- Every PR now runs the shared usedtp checks. Tests use the shared Foundry mock and print only failures.
+
 ## 0.2.0
 - The api has `applyChanges(changes, { only, whisper })`: the same one-Save write the window uses, for other modules (GM only; returns [] for a player). Nothing changes in play.
 

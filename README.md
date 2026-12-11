@@ -8,7 +8,7 @@ It is optional. With Table Rules off or removed, each module shows its house rul
 Manifest URL: `https://github.com/usedtp/table-rules/releases/latest/download/module.json`
 
 ## Requirements
-- usedtp Logger 1.1.2 or newer (installed as a dependency).
+- usedtp Logger 1.3.0 or newer (installed as a dependency).
 - Modules that register rules: WM5E Auto Masteries 2.10.0+, Light Cantrip 1.4.0+.
 
 ## Use
@@ -50,5 +50,8 @@ Other api: `rules()`, `open()`, `allowed()`, `applyChanges(changes, { only, whis
 ## Self-test
 Runs once per new version in the GM's browser. It uses a pretend module and never changes your real house rules.
 
+## Development
+`npm install`, then `npm test` (prints only failures; `npm run test:verbose` prints all). Every PR runs the shared usedtp checks (`.github/workflows/check.yml`).
+
 ## Release
-Bump `version` in module.json, add a CHANGELOG entry, push to main. The workflow does the rest.
+Bump `version` in module.json (and its `download` URL), add a CHANGELOG entry, merge the PR. The workflow does the rest.

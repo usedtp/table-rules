@@ -1,39 +1,9 @@
 import assert from "node:assert/strict";
+import { test } from "node:test";
+import { setup } from "./helpers/env.mjs";
 
-/* Mock Foundry */
-const calls = [];
-const logger = {
-  debug: (m, d) => calls.push(["debug", m, d]), info: (m, d) => calls.push(["info", m, d]),
-  warn: (m, d) => calls.push(["warn", m, d]), error: (m, e, d) => calls.push(["error", m, e, d]),
-  unclear() {}, report: async () => "logged", openReport: (c, ctx) => calls.push(["openReport", c, ctx]),
-  async guard(label, fn) { try { return await fn(); } catch (err) { this.error(`${label} failed`, err); return undefined; } }
-};
-let registered = null;
-const defs = new Map(), vals = new Map(), writes = [], hooks = [], cards = [], hookFns = {};
-let failKey = null, activeSelf = true;
-const mods = {
-  "usedtp-logger": { active: true, api: { register: (id, o) => { registered = [id, o]; return logger; } } },
-  "table-rules": { active: true }, wm: { active: true, version: "2.10.0" }, lc: { active: true, version: "1.4.0" }
-};
-globalThis.game = {
-  user: { id: "gm", isGM: true }, users: { get activeGM() { return { isSelf: activeSelf }; } },
-  modules: { get: id => mods[id] },
-  i18n: { localize: k => k },
-  settings: {
-    settings: defs,
-    register: (m, k, d) => { defs.set(`${m}.${k}`, d); if (!vals.has(`${m}.${k}`)) vals.set(`${m}.${k}`, d.default); },
-    registerMenu: (m, k, d) => { defs.set(`menu:${m}.${k}`, d); },
-    get: (m, k) => vals.get(`${m}.${k}`),
-    set: async (m, k, v) => { if (`${m}.${k}` === failKey) throw new Error("write refused"); writes.push(`${m}.${k}=${v}`); vals.set(`${m}.${k}`, v); }
-  }
-};
-globalThis.Hooks = {
-  callAll: (n, d) => hooks.push([n, d]),
-  once: (n, f) => (hookFns[n] ??= []).push(f), on: (n, f) => (hookFns[n] ??= []).push(f)
-};
-globalThis.ChatMessage = { implementation: { create: async d => { cards.push(d); return d; } } };
-globalThis.ui = { notifications: { warn() {}, error() {} } };
-globalThis.foundry = { applications: { api: { ApplicationV2: class { render() { return this; } } } } };
+const env = setup();
+const mods = { "table-rules": game.modules.get("table-rules") };
 
 const settings = await import("../scripts/settings.mjs");
 const registry = await import("../scripts/registry.mjs");
@@ -41,9 +11,10 @@ const sync = await import("../scripts/sync.mjs");
 const app = await import("../scripts/app.mjs");
 const notice = await import("../scripts/notice.mjs");
 
-let n = 0;
-const t = async (name, fn) => { try { await fn(); n++; } catch (err) { process.exitCode = 1; console.log("FAIL", name, err.message); } };
-const reset = () => { writes.length = hooks.length = cards.length = calls.length = 0; failKey = null; activeSelf = true; game.user.isGM = true; };
+const { writes, cards, hookCalls: hooks, defs } = env;
+const vals = { get: k => env.store.get(k), set: (k, v) => env.store.set(k, v) };
+const reset = env.reset;
+const t = test;
 
 settings.registerSettings();
 for (const [m, k, v] of [["wm", "homebrew", false], ["wm", "full", false], ["wm", "npc", "off"], ["lc", "allowHomebrew", false], ["lc", "dark", false]]) {
@@ -68,7 +39,7 @@ await t("registry: good keys listed with values; missing key warns and is skippe
   reset();
   const r = registry.register("wm", { ...wmDef, rules: [...wmDef.rules, { key: "nope" }] });
   assert.deepEqual(r, { registered: true, skipped: ["nope"] });
-  assert.equal(calls.filter(c => c[0] === "warn").length, 1);
+  assert.equal(env.at("warn").length, 1);
   const [m] = registry.rules();
   assert.deepEqual(m.rules.map(x => [x.key, x.type, x.value]), [["full", "boolean", false], ["npc", "choice", "off"]]);
   assert.equal(m.version, "2.10.0");
@@ -116,7 +87,7 @@ await t("save writes only changed keys and logs them once", async () => {
   reset();
   await sync.applyChanges([{ moduleId: "wm", key: "full", value: false }, { moduleId: "wm", key: "npc", value: "all" }]);
   assert.deepEqual(writes, ["wm.npc=all"]);
-  assert.equal(calls.filter(c => c[0] === "info" && c[1] === "rules changed").length, 1);
+  assert.equal(env.at("info").filter(e => e.msg === "rules changed").length, 1);
   assert.equal(cards.length, 0, "no notice while off");
 });
 
@@ -125,12 +96,12 @@ await t("reconcile: active GM sets a differing key to the master and warns namin
   vals.set("wm.homebrew", true);
   assert.deepEqual(await sync.reconcile(), ["wm"]);
   assert.equal(vals.get("wm.homebrew"), false);
-  assert.match(calls.find(c => c[0] === "warn")[1], /^WM:/);
+  assert.match(env.at("warn")[0].msg, /^WM:/);
 });
 
 await t("reconcile: does nothing when not the active GM", async () => {
   reset();
-  activeSelf = false;
+  env.setUser("p1");
   vals.set("wm.homebrew", true);
   assert.deepEqual(await sync.reconcile(), []);
   assert.deepEqual(writes, []);
@@ -159,25 +130,25 @@ await t("chat notice buttons open a report with the message id and changes", asy
   const button = { dataset: { tableRulesReport: "unclear" }, addEventListener: (_, f) => { click = f; } };
   notice.bindNotice({ id: "m1", flags: { "table-rules": { changes: [1] } } }, { querySelectorAll: () => [button] });
   await click();
-  assert.deepEqual(calls.at(-1), ["openReport", "unclear", { messageId: "m1", changes: [1] }]);
+  assert.deepEqual(env.logged.at(-1), { module: "table-rules", level: "report", msg: "unclear", data: { messageId: "m1", changes: [1] } });
 });
 
 await t("players cannot save", async () => {
   reset();
-  game.user.isGM = false;
+  env.setUser("p1");
   assert.deepEqual(await sync.applyChanges([{ moduleId: "wm", key: "full", value: false }]), []);
   assert.deepEqual(writes, []);
 });
 
 await t("error reaches the logger when a write fails; other changes still save", async () => {
   reset();
-  failKey = "wm.full";
+  env.failKey = "wm.full";
   const done = await sync.applyChanges([{ moduleId: "wm", key: "full", value: false }, { moduleId: "lc", key: "dark", value: true }]);
   assert.deepEqual(done.map(c => c.key), ["dark"]);
-  const e = calls.find(c => c[0] === "error");
-  assert.equal(e[1], "setting write failed");
-  assert.equal(e[2].message, "write refused");
-  assert.deepEqual(registered, ["table-rules", { title: "Table Rules" }]);
+  const e = env.at("error")[0];
+  assert.equal(e.msg, "setting write failed");
+  assert.equal(e.err.message, "write refused");
+  assert.deepEqual(env.registered, [["table-rules", { title: "Table Rules" }]]);
 });
 
 await t("window: GM rows disabled while the master is off, enabled when on", () => {
@@ -193,7 +164,7 @@ await t("window: GM rows disabled while the master is off, enabled when on", () 
 });
 
 await t("window: player read view has no inputs, no Save; GM only shows just the notice", () => {
-  game.user.isGM = false;
+  env.setUser("p1");
   let html = app.windowHTML(app.viewModel());
   assert.doesNotMatch(html, /<input|<select|type="submit"|windowSettings/);
   assert.match(html, /TABLERULES.master/);
@@ -202,7 +173,7 @@ await t("window: player read view has no inputs, no Save; GM only shows just the
   html = app.windowHTML(app.viewModel());
   assert.equal(html, '<p class="table-rules-private">TABLERULES.private</p>');
   vals.set("table-rules.playerView", "read");
-  game.user.isGM = true;
+  env.setUser("gm");
 });
 
 await t("form: only touched controls are read; rule rows ignored while the master is off", () => {
@@ -221,14 +192,14 @@ await t("form: only touched controls are read; rule rows ignored while the maste
 await t("main: api at init, menu open to players, reconcile on ready", async () => {
   reset();
   await import("../scripts/main.mjs");
-  await Promise.all(hookFns.init.map(f => f()));
+  await env.fire("init");
   assert.deepEqual(Object.keys(mods["table-rules"].api), ["register", "rules", "open", "allowed", "applyChanges"]);
   assert.equal(mods["table-rules"].api.applyChanges, sync.applyChanges);
   assert.equal(defs.get("menu:table-rules.window").restricted, false);
   vals.set("lc.allowHomebrew", true);
-  await Promise.all(hookFns.ready.map(f => f()));
+  await env.fire("ready");
   assert.equal(vals.get("lc.allowHomebrew"), false);
-  assert.ok(calls.some(c => c[0] === "info" && c[1] === "ready"));
+  assert.ok(env.at("info").some(e => e.msg === "ready"));
 });
 
 await t("dryRunSetup (shared dry run, usedtp Logger 1.3.0) returns the suite and registers the hub settings only when missing", async () => {
@@ -245,5 +216,9 @@ await t("dryRunSetup (shared dry run, usedtp Logger 1.3.0) returns the suite and
   assert.equal(vals.get("table-rules.allowHouseRules"), true, "an installed value is left alone");
 });
 
-console.log(`table-rules: ${n} tests passed`);
-process.exit(process.exitCode ? 1 : 0);
+
+t("module.json: download points at this version's zip (TR-11)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const m = JSON.parse(await readFile(new URL("../module.json", import.meta.url), "utf8"));
+  assert.ok(m.download.endsWith(`/releases/download/${m.version}/module.zip`), m.download);
+});

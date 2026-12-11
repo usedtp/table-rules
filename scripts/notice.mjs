@@ -21,12 +21,29 @@ export function postNotice(changes, { whisper } = {}) {
   });
 }
 
-/** Wire the Error / Unclear buttons on a notice card. */
-export function bindNotice(message, html) {
+/** A notice's changes, only when a GM wrote the card. Any user can post a card that looks the same (TR-5). */
+export function trustedChanges(message) {
   const changes = message?.flags?.[MODULE_ID]?.changes;
-  if (!changes) return;
-  for (const button of html.querySelectorAll("[data-table-rules-report]")) {
-    button.addEventListener("click", () => log().guard("notice report",
-      () => log().openReport(button.dataset.tableRulesReport, { messageId: message.id, changes })));
+  return Array.isArray(changes) && message.author?.isGM ? changes : null;
+}
+
+const CATEGORIES = ["error", "unclear"];
+
+/** Wire the Error / Unclear buttons on a notice card written by a GM. Cards from anyone else get no buttons. */
+export function bindNotice(message, html) {
+  if (!message?.flags?.[MODULE_ID]?.changes) return;
+  const buttons = [...html.querySelectorAll("[data-table-rules-report]")];
+  if (!trustedChanges(message)) {
+    for (const button of buttons) button.remove();
+    return;
+  }
+  for (const button of buttons) {
+    button.addEventListener("click", () => log().guard("notice report", () => {
+      // Read the card again at click time: it may have been edited or deleted since it was drawn.
+      const changes = trustedChanges(game.messages.get(message.id));
+      const category = button.dataset.tableRulesReport;
+      if (!changes || !CATEGORIES.includes(category)) return;
+      return log().openReport(category, { messageId: message.id, changes });
+    }));
   }
 }

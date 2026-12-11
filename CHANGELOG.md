@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.1
+- The Error and Unclear buttons on a "House rules changed" card work only when a GM wrote the card. A look-alike card posted by a player shows no buttons. A click reads the card again, so an edited or deleted card reports nothing.
+
 ## 0.3.0
 - Stable contract for other modules (contract 1, README "For module authors"): `api.contract`, `MASTER`, `WINDOW_ID`, `ruleInput()`, `check()`, `setAllowed()`. The api object can no longer be changed by other code.
 - `applyChanges` writes only registered house rules and the hub's own settings, with a value of their type. Anything else is rejected with a reason instead of being written, and one bad change no longer stops the rest. It now returns `{ done, rejected }` and takes `{ notice: "all" | "gm" | "none" }`; the old `whisper: true` still means "gm". The test-only `only` option is gone from the api.

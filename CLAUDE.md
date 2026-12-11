@@ -1,0 +1,21 @@
+# Table Rules: guide for agents
+
+Foundry VTT v14 module for dnd5e 6.x: one GM window for the house rules of usedtp modules, behind one "Allow house rules (homebrew)" switch. Entry point: scripts/main.mjs. Read the test lines of docs/LEARNINGS.md before changing anything (`grep -n -i -A1 "test\|mock\|kit" docs/LEARNINGS.md`); add a line there for every bug you find or rule you learn.
+
+## Files
+- `settings.mjs` hub settings and the master switch; `registry.mjs` modules' rule lists; `contract.mjs` pure shape checks (exported as `table-rules/contract`, no Foundry objects).
+- `sync.mjs` the one write (`save`, `applyChanges`, `setAllowed`, write-through, reconcile); `notice.mjs` the chat card and its report buttons; `app.mjs` the window.
+- `api.mjs` the frozen api (contract 1, README "For module authors"); `main.mjs` hooks; `selftest.mjs` the live self-test; `diag.mjs` the logger template (change only MODULE_ID and TITLE).
+
+## Tests
+- How to write and run tests: the usedtp testing guide, foundry-testing/TESTING-GUIDE.md in the project's shared folder (/mnt/project-files). Follow it.
+- `npm install` once. `npm test` runs tests/*.test.mjs on node:test and prints only failures.
+- One file while working: `node --test --test-reporter=spec tests/table-rules.test.mjs`; one test: add `--test-name-pattern "<part of the name>"`.
+- Before each commit: `npm run check` runs what CI runs (syntax, lint, tests, module.json and CHANGELOG, coverage floor).
+- Setup: tests/helpers/env.mjs on the shared kit v2 (`installWorld` from `usedtp-logger/test-kit`). Never mock `game`, `ui`, `Hooks`, `foundry` or `CONFIG` in a test file; add what the kit lacks to the helper with a `KIT-GAP:` comment.
+
+## Rules for changes
+- Branch and PR; merge only after the "check / check" CI job passes.
+- Test-only changes merge without a release. A change under scripts/, lang/ or styles/ bumps module.json version and adds a CHANGELOG `## x.y.z` entry in the same PR; the release workflow builds the tag, zip and manifest. Never delete, overwrite or re-tag a release.
+- The usedtp-logger pin is the same SHA in package.json and .github/workflows/check.yml (`uses` and `ci-ref`).
+- No player character names anywhere (code, tests, docs, commits).

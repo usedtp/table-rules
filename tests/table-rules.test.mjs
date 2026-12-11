@@ -128,29 +128,29 @@ await t("chat notice buttons open a report with the message id and changes", asy
   reset();
   let click;
   const button = { dataset: { tableRulesReport: "unclear" }, addEventListener: (_, f) => { click = f; }, remove() {} };
-  const msg = { id: "m1", author: game.users.get("gm"), flags: { "table-rules": { changes: [1] } } };
-  game.messages.get = id => (id === "m1" ? msg : null);
+  const msg = env.message({ author: "gm", flags: { "table-rules": { changes: [1] } } });
   notice.bindNotice(msg, { querySelectorAll: () => [button] });
   await click();
-  assert.deepEqual(env.logged.at(-1), { module: "table-rules", level: "report", msg: "unclear", data: { messageId: "m1", changes: [1] } });
+  assert.deepEqual(env.logged.at(-1), { module: "table-rules", level: "report", msg: "unclear", data: { messageId: msg.id, changes: [1] } });
 });
 
 await t("chat notice from a player: buttons removed, nothing bound (TR-5)", () => {
   reset();
   let bound = false, removed = 0;
   const button = { dataset: { tableRulesReport: "error" }, addEventListener: () => { bound = true; }, remove() { removed++; } };
-  notice.bindNotice({ id: "m2", author: game.users.get("p1"), flags: { "table-rules": { changes: [{ label: "Fake" }] } } }, { querySelectorAll: () => [button] });
+  notice.bindNotice(env.message({ author: "p1", flags: { "table-rules": { changes: [{ label: "Fake" }] } } }), { querySelectorAll: () => [button] });
   assert.equal(bound, false);
   assert.equal(removed, 1);
-  assert.equal(notice.trustedChanges({ author: null, flags: { "table-rules": { changes: [] } } }), null);
+  assert.equal(notice.trustedChanges(env.message({ author: null, flags: { "table-rules": { changes: [] } } })), null);
 });
 
 await t("chat notice: changes are read again at click time; a deleted card reports nothing (TR-5)", async () => {
   reset();
   let click;
   const button = { dataset: { tableRulesReport: "error" }, addEventListener: (_, f) => { click = f; }, remove() {} };
-  notice.bindNotice({ id: "m3", author: game.users.get("gm"), flags: { "table-rules": { changes: [1] } } }, { querySelectorAll: () => [button] });
-  game.messages.get = () => null;
+  const msg = env.message({ author: "gm", flags: { "table-rules": { changes: [1] } } });
+  notice.bindNotice(msg, { querySelectorAll: () => [button] });
+  await msg.delete();
   await click();
   assert.equal(env.logged.filter(e => e.level === "report").length, 0);
 });
@@ -331,14 +331,7 @@ t("applyChanges notice: gm whispers to GMs, none posts nothing, pre-0.3.0 whispe
 t("self-test never writes the hub's own settings and whispers its card (TR-2, TR-8)", async () => {
   reset();
   const { suite } = await import("../scripts/selftest.mjs");
-  game.settings.storage = { get: () => ({ getSetting: () => null }) };
-  const messages = [];
-  globalThis.ChatMessage.implementation.create = async d => {
-    const m = { id: `c${messages.length}`, ...d, delete: async () => messages.splice(messages.indexOf(m), 1) };
-    messages.push(m);
-    return m;
-  };
-  game.messages.contents = messages;
+  const before = game.messages.size;
   const failed = [];
   const fake = {
     async step(name, fn) { try { await fn(); } catch (err) { failed.push(`${name}: ${err.message}`); } },
@@ -353,7 +346,8 @@ t("self-test never writes the hub's own settings and whispers its card (TR-2, TR
   assert.equal(vals.get("table-rules.chatNotice"), false);
   // The window step needs a real DOM; every other step runs here.
   assert.deepEqual(failed.map(f => f.split(":")[0]), ["window"]);
-  assert.equal(messages.length, 0, "its card is deleted");
+  assert.equal(env.cards.length, 1, "it posted its card");
+  assert.equal(game.messages.size, before, "its card is deleted");
   assert.ok(!registry.rules().some(m => m.moduleId === "table-rules-test"), "pretend module unregistered");
   vals.set("table-rules.allowHouseRules", false);
 });

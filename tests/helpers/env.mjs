@@ -1,9 +1,9 @@
-// Foundry globals for table-rules Node tests: the shared usedtp test kit plus the few things the kit leaves out
-// (setting definitions, menus, ChatMessage, ApplicationV2, isSelf, the hook log and a failing write).
-import { installFoundry } from "usedtp-logger/test-kit";
+// Foundry globals for table-rules Node tests: the shared usedtp test kit v2 (installWorld: chat messages, hooks that
+// run like Foundry's, UsedtpLogger.forModule) plus what the kit still leaves out, each marked KIT-GAP.
+import { installWorld } from "usedtp-logger/test-kit";
 
 export function setup() {
-  const env = installFoundry({
+  const env = installWorld({
     users: [{ id: "gm", name: "GM", isGM: true }, { id: "p1", name: "Player" }],
     modules: {
       "table-rules": { id: "table-rules", active: true },
@@ -13,8 +13,10 @@ export function setup() {
   });
   Object.assign(env, { defs: new Map(), writes: [], cards: [], hookCalls: [], failKey: null, registered: [] });
 
+  // KIT-GAP: user.isSelf.
   for (const u of game.users.contents) Object.defineProperty(u, "isSelf", { get() { return game.user === u; } });
 
+  // KIT-GAP: setting definitions (game.settings.settings), registerMenu, and a write that fails on demand.
   const s = game.settings;
   const { register, set } = s;
   s.settings = env.defs;
@@ -25,19 +27,23 @@ export function setup() {
     env.writes.push(`${m}.${k}=${v}`);
     return set(m, k, v);
   };
+  // KIT-GAP: game.settings.storage (the self-test removes its pretend settings from world storage).
+  s.storage = { get: () => ({ getSetting: () => null }) };
 
-  const logger = game.modules.get("usedtp-logger").api;
-  const reg = logger.register;
-  logger.register = (id, o) => { env.registered.push([id, o]); return reg(id, o); };
-  // The shipped adapter (scripts/diag.mjs, logger 1.9.0) asks UsedtpLogger.forModule.
-  globalThis.UsedtpLogger = { forModule: (id, o) => logger.register(id, o) };
+  // The shipped adapter (scripts/diag.mjs) asks UsedtpLogger.forModule; the kit puts it there. Count the calls.
+  const logger = globalThis.UsedtpLogger;
+  const forModule = logger.forModule;
+  logger.forModule = (id, o) => { env.registered.push([id, o]); return forModule(id, o); };
 
   const callAll = Hooks.callAll;
   Hooks.callAll = (name, ...a) => { env.hookCalls.push([name, ...a]); return callAll(name, ...a); };
   /** Run every hook registered under name, as Foundry does at init and ready. */
   env.fire = name => Promise.all([...env.hooks.values()].filter(h => h.name === name).map(h => h.fn()));
 
-  globalThis.ChatMessage = { implementation: { create: async d => { env.cards.push(d); return d; } } };
+  // Chat cards are the kit's ChatMessage documents; env.cards lists the data of each card created since reset().
+  Hooks.on("createChatMessage", m => { env.cards.push(m.toObject()); });
+
+  // KIT-GAP: ApplicationV2.
   foundry.applications.api = { ApplicationV2: class { render() { return this; } } };
 
   env.reset = () => {

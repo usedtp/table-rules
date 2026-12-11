@@ -8,7 +8,7 @@ It is optional. With Table Rules off or removed, each module shows its house rul
 Manifest URL: `https://github.com/usedtp/table-rules/releases/latest/download/module.json`
 
 ## Requirements
-- usedtp Logger 1.3.0 or newer (installed as a dependency).
+- usedtp Logger 1.9.0 or newer (installed as a dependency).
 - Modules that register rules: WM5E Auto Masteries 2.10.0+, Light Cantrip 1.4.0+.
 
 ## Use

@@ -127,10 +127,32 @@ await t("chat notice: one public card per Save listing each change, window setti
 await t("chat notice buttons open a report with the message id and changes", async () => {
   reset();
   let click;
-  const button = { dataset: { tableRulesReport: "unclear" }, addEventListener: (_, f) => { click = f; } };
-  notice.bindNotice({ id: "m1", flags: { "table-rules": { changes: [1] } } }, { querySelectorAll: () => [button] });
+  const button = { dataset: { tableRulesReport: "unclear" }, addEventListener: (_, f) => { click = f; }, remove() {} };
+  const msg = { id: "m1", author: game.users.get("gm"), flags: { "table-rules": { changes: [1] } } };
+  game.messages.get = id => (id === "m1" ? msg : null);
+  notice.bindNotice(msg, { querySelectorAll: () => [button] });
   await click();
   assert.deepEqual(env.logged.at(-1), { module: "table-rules", level: "report", msg: "unclear", data: { messageId: "m1", changes: [1] } });
+});
+
+await t("chat notice from a player: buttons removed, nothing bound (TR-5)", () => {
+  reset();
+  let bound = false, removed = 0;
+  const button = { dataset: { tableRulesReport: "error" }, addEventListener: () => { bound = true; }, remove() { removed++; } };
+  notice.bindNotice({ id: "m2", author: game.users.get("p1"), flags: { "table-rules": { changes: [{ label: "Fake" }] } } }, { querySelectorAll: () => [button] });
+  assert.equal(bound, false);
+  assert.equal(removed, 1);
+  assert.equal(notice.trustedChanges({ author: null, flags: { "table-rules": { changes: [] } } }), null);
+});
+
+await t("chat notice: changes are read again at click time; a deleted card reports nothing (TR-5)", async () => {
+  reset();
+  let click;
+  const button = { dataset: { tableRulesReport: "error" }, addEventListener: (_, f) => { click = f; }, remove() {} };
+  notice.bindNotice({ id: "m3", author: game.users.get("gm"), flags: { "table-rules": { changes: [1] } } }, { querySelectorAll: () => [button] });
+  game.messages.get = () => null;
+  await click();
+  assert.equal(env.logged.filter(e => e.level === "report").length, 0);
 });
 
 await t("players cannot save", async () => {

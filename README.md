@@ -63,7 +63,7 @@ Every rule value is a world setting, so any client can read it. "GM only" hides 
 "Report a problem" in the window, or Error and Unclear on a chat notice. Both go to usedtp Logger, as do all errors.
 
 ## Self-test
-Runs once per new version in the GM's browser. It uses a pretend module and never changes your real house rules.
+Runs once per new version in the GM's browser. It uses a pretend module and never writes the master switch, the player view or the chat notice setting, so a run cut short changes nothing. It opens its own copy of the window and whispers its one test card to GMs, then deletes it.
 
 ## Development
 `npm install`, then `npm test` (prints only failures; `npm run test:verbose` prints all). Every PR runs the shared usedtp checks (`.github/workflows/check.yml`).

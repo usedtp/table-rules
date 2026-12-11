@@ -327,3 +327,33 @@ t("applyChanges notice: gm whispers to GMs, none posts nothing, pre-0.3.0 whispe
   assert.equal(cards[2].whisper, undefined, "only is not a public option");
   vals.set("table-rules.chatNotice", false);
 });
+
+t("self-test never writes the hub's own settings and whispers its card (TR-2, TR-8)", async () => {
+  reset();
+  const { suite } = await import("../scripts/selftest.mjs");
+  game.settings.storage = { get: () => ({ getSetting: () => null }) };
+  const messages = [];
+  globalThis.ChatMessage.implementation.create = async d => {
+    const m = { id: `c${messages.length}`, ...d, delete: async () => messages.splice(messages.indexOf(m), 1) };
+    messages.push(m);
+    return m;
+  };
+  game.messages.contents = messages;
+  const failed = [];
+  const fake = {
+    async step(name, fn) { try { await fn(); } catch (err) { failed.push(`${name}: ${err.message}`); } },
+    ok(v, m) { if (!v) throw new Error(m); },
+    equal(a, b, m) { if (a !== b) throw new Error(`${m}: ${a} !== ${b}`); },
+    async waitFor(fn, { message } = {}) { const v = fn(); if (!v) throw new Error(`waited for ${message}`); return v; }
+  };
+  vals.set("table-rules.allowHouseRules", true);
+  await suite(fake);
+  assert.deepEqual(writes.filter(w => w.startsWith("table-rules.")), [], "no hub setting written");
+  assert.equal(vals.get("table-rules.allowHouseRules"), true);
+  assert.equal(vals.get("table-rules.chatNotice"), false);
+  // The window step needs a real DOM; every other step runs here.
+  assert.deepEqual(failed.map(f => f.split(":")[0]), ["window"]);
+  assert.equal(messages.length, 0, "its card is deleted");
+  assert.ok(!registry.rules().some(m => m.moduleId === "table-rules-test"), "pretend module unregistered");
+  vals.set("table-rules.allowHouseRules", false);
+});

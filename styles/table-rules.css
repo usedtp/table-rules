@@ -7,3 +7,7 @@
 .table-rules .table-rules-footer button { width: auto; }
 .table-rules .table-rules-footer [data-action="report"] { margin-right: auto; }
 .table-rules-notice .table-rules-buttons { display: flex; gap: 0.35rem; }
+.table-rules .table-rules-preset { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; }
+.table-rules .table-rules-preset button { width: 10rem; flex: none; }
+.table-rules .table-rules-preset button[aria-pressed="true"] { font-weight: bold; }
+.table-rules .table-rules-preset-current { margin: 0 0 0.35rem; }

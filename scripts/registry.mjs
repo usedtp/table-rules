@@ -1,5 +1,5 @@
 import { log } from "./diag.mjs";
-import { checkRule } from "./contract.mjs";
+import { checkRule, checkPresets } from "./contract.mjs";
 
 /*
  * Which house rules exist. Each module keeps its own setting keys; only their descriptions are held here,
@@ -31,9 +31,16 @@ export function register(moduleId, { title, allowKey, rules = [] } = {}) {
     if (why) { skip(rule?.key ?? null, `${why}, rule skipped`); continue; }
     if (!exists(moduleId, rule.key)) { skip(rule.key, `setting "${rule.key}" does not exist, rule skipped`); continue; }
     const type = rule.type ?? "boolean";
+    const bad = checkPresets(rule);
+    for (const [id, why] of bad) log().warn(`${moduleId}: ${rule.key}: ${why}, preset value dropped`, { moduleId, key: rule.key, preset: id });
+    const presets = bad.some(([id]) => id === null) ? undefined
+      : Object.fromEntries(Object.entries(rule.presets ?? {}).filter(([id]) => !bad.some(([b]) => b === id)));
     kept.push({
       key: rule.key, type, label: rule.label ?? rule.key, hint: rule.hint ?? "", phb: rule.phb ?? "",
-      ...(type === "choice" ? { choices: { ...rule.choices } } : {})
+      // The setting's default is its 2024 PHB value: every house rule is off by default.
+      default: game.settings.settings.get(`${moduleId}.${rule.key}`)?.default,
+      ...(type === "choice" ? { choices: { ...rule.choices } } : {}),
+      ...(presets && Object.keys(presets).length ? { presets } : {})
     });
   }
   modules.set(moduleId, { moduleId, title: title ?? moduleId, allowKey, rules: kept });

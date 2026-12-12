@@ -4,6 +4,7 @@ import { save, reconcile, writeThrough } from "./sync.mjs";
 import { appClass } from "./app.mjs";
 import { ruleInput } from "./contract.mjs";
 import { api } from "./api.mjs";
+import { presetChanges } from "./presets.mjs";
 
 /*
  * Live self-test, run by usedtp Logger once per module version. It registers a pretend module and limits every
@@ -14,9 +15,10 @@ import { api } from "./api.mjs";
 export const TEST_ID = "table-rules-test";
 export const TEST_WINDOW_ID = "table-rules-selftest";
 const only = [TEST_ID];
+const KEYS = ["allow", "toggle", "easy"];
 
 function registerTestSettings() {
-  for (const key of ["allow", "toggle"]) {
+  for (const key of KEYS) {
     if (game.settings.settings.has(`${TEST_ID}.${key}`)) continue;
     game.settings.register(TEST_ID, key, { scope: "world", config: false, type: Boolean, default: false });
   }
@@ -24,7 +26,7 @@ function registerTestSettings() {
 
 /** Remove the pretend module's stored values from the world. */
 async function forgetTestValues() {
-  for (const key of ["allow", "toggle"]) {
+  for (const key of KEYS) {
     try { await game.settings.storage.get("world").getSetting?.(`${TEST_ID}.${key}`)?.delete(); } catch { /* never stored */ }
   }
 }
@@ -43,13 +45,14 @@ export async function suite(t) {
         title: "Table Rules test", allowKey: "allow",
         rules: [
           { key: "toggle", label: "Test rule", hint: "A test.", phb: "PHB: test." },
+          { key: "easy", label: "Easy rule", presets: { newPlayers: true } },
           { key: "missing", label: "Missing rule" }
         ]
       });
       t.ok(result.registered, "registered");
       t.equal(result.skipped.join(), "missing", "skipped keys");
       const mine = rules({ only })[0];
-      t.equal(mine?.rules.map(r => r.key).join(), "toggle", "listed rules");
+      t.equal(mine?.rules.map(r => r.key).join(), "toggle,easy", "listed rules");
     });
 
     await t.step("write-through: master on writes the allow setting true; off writes it false", async () => {
@@ -90,6 +93,20 @@ export async function suite(t) {
       t.ok(/Test rule: /.test(cards[0].content), "card names the change");
       t.ok(cards[0].content.includes('data-table-rules-report="unclear"'), "report buttons");
       await cards[0].delete();
+    });
+
+    await t.step("presets: New players sets each rule to the module's own value, else the setting's default", async () => {
+      // Only the pretend module's rules are written; the master is left alone (TR-2).
+      await game.settings.set(TEST_ID, "toggle", true);
+      await game.settings.set(TEST_ID, "easy", false);
+      const mine = rules({ only })[0];
+      t.equal(mine?.rules.find(r => r.key === "toggle")?.default, false, "rule default read from Foundry's setting");
+      const changes = presetChanges("newPlayers").filter(c => c.moduleId === TEST_ID);
+      t.equal(changes.map(c => `${c.key}=${c.value}`).join(), "toggle=false,easy=true", "new-player values");
+      await save(changes, { only, notice: "none" });
+      t.equal(game.settings.get(TEST_ID, "toggle"), false, "toggle back to its default");
+      t.equal(game.settings.get(TEST_ID, "easy"), true, "easy at the module's value");
+      t.equal(presetChanges("strict").map(c => `${c.moduleId}.${c.key}=${c.value}`).join(), `${MODULE_ID}.allowHouseRules=false`, "strict turns only the master off");
     });
 
     await t.step("api write: api.applyChanges is the same one-Save write other modules call", async () => {

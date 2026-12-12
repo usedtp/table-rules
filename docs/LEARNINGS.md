@@ -22,3 +22,5 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 
 ## Logger adapter (0.4.0)
 - scripts/diag.mjs is the logger template; the adapter calls `UsedtpLogger.forModule` on every `log()`, so tests set `globalThis.UsedtpLogger` (tests/helpers/env.mjs) and must not count register calls. (2026-12-11)
+
+- Test kit pinned to usedtp-logger 1.15.0 (e2847d3), which now has what this repo's helper added as KIT-GAP lines (settings definitions, DialogV2, user targets and isActiveGM, wall defaults, grid measuring, Combat#scene, game.time and more); those lines are gone. A kit getter can still be overridden by setting it on the document (`actor.statuses = new Set(...)`). Move the pin to a newer logger commit the same way: package.json and check.yml together, then `npm install`. (2026-12-12, npm run check)

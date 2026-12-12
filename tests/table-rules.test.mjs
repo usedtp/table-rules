@@ -220,7 +220,7 @@ await t("main: api at init, menu open to players, reconcile on ready", async () 
   assert.deepEqual(Object.keys(mods["table-rules"].api), ["contract", "MASTER", "WINDOW_ID", "ruleInput", "check", "register", "rules", "open", "allowed", "applyChanges", "setAllowed", "PRESETS", "applyPreset", "currentPreset"]);
   assert.equal(mods["table-rules"].api.applyChanges, sync.applyChanges);
   assert.ok(Object.isFrozen(mods["table-rules"].api), "consumers cannot replace api functions");
-  assert.equal(defs.get("menu:table-rules.window").restricted, false);
+  assert.equal(game.settings.menus.get("table-rules.window").restricted, false);
   vals.set("lc.allowHomebrew", true);
   await env.fire("ready");
   assert.equal(vals.get("lc.allowHomebrew"), false);

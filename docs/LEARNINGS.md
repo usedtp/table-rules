@@ -13,6 +13,9 @@ One line each: what happens, what to do, date, how checked. Shared usedtp facts 
 - `save()` in sync.mjs is the internal write (window, self-test, with `only` and `force`); `api.applyChanges` wraps it with validation and no test knobs. It returns `{ done, rejected }`, not an array. (2026-12-11)
 - flight-plan's self-tests still write `allowHouseRules` with `game.settings.set` (skips write-through) and pass `{ whisper: true }`; whisper is kept as an alias of notice "gm". Move them to `api.setAllowed` in flight-plan's own session. (2026-12-11, grep of flight-plan)
 
+- Presets (0.5.0): a rule's New players value comes from its own `presets.newPlayers`, else the built-in list in scripts/presets.mjs (for WM5E and Light Cantrip, which register without presets), else its setting's default. The registry reads that default from `game.settings.settings` at register time; the live self-test checks Foundry's setting config carries `default`. (2026-12-12, tests/presets.test.mjs)
+- A preset is one `save()`, so it is GM only, writes the master first and posts at most one card. Strict only turns the master off; rule values are kept. The self-test checks New players on the pretend module's rules only and never applies a preset, because that would write the master (TR-2). (2026-12-12)
+
 ## Self-test (0.3.2)
 - The suite writes no hub setting. Write-through and reconcile are tested on the pretend module only; the notice step uses `save(..., { force: true, notice: "gm" })` so the chat notice setting stays as the GM left it. A Node test runs the suite on the mock and fails on any `table-rules.*` write. (2026-12-11)
 - The window step opens `new (appClass())({ id: "table-rules-selftest" })`; reusing `open()` re-rendered the GM's window and dropped unsaved edits. (2026-12-11)

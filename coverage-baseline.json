@@ -1,12 +1,13 @@
 {
   "scripts/api.mjs": 100,
-  "scripts/app.mjs": 85,
-  "scripts/contract.mjs": 96,
+  "scripts/app.mjs": 88,
+  "scripts/contract.mjs": 97,
   "scripts/diag.mjs": 72,
   "scripts/main.mjs": 90,
   "scripts/notice.mjs": 100,
+  "scripts/presets.mjs": 100,
   "scripts/registry.mjs": 100,
-  "scripts/selftest.mjs": 92,
+  "scripts/selftest.mjs": 93,
   "scripts/settings.mjs": 100,
   "scripts/sync.mjs": 98
 }

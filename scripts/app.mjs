@@ -3,7 +3,8 @@ import { MODULE_ID, MASTER, allowed, hubValue } from "./settings.mjs";
 import { rules } from "./registry.mjs";
 import { applyChanges } from "./sync.mjs";
 import { esc } from "./notice.mjs";
-import { WINDOW_ID } from "./contract.mjs";
+import { WINDOW_ID, PRESETS } from "./contract.mjs";
+import { applyPreset, currentPreset } from "./presets.mjs";
 
 const loc = key => game.i18n.localize(`TABLERULES.${key}`);
 
@@ -11,7 +12,10 @@ const loc = key => game.i18n.localize(`TABLERULES.${key}`);
 export function viewModel() {
   const gm = !!game.user.isGM;
   if (!gm && hubValue("playerView") === "gm") return { private: true };
-  return { private: false, gm, master: allowed(), playerView: hubValue("playerView"), chatNotice: !!hubValue("chatNotice"), modules: rules() };
+  return {
+    private: false, gm, master: allowed(), playerView: hubValue("playerView"), chatNotice: !!hubValue("chatNotice"),
+    preset: currentPreset(), modules: rules()
+  };
 }
 
 // data-was holds the value the window opened with, so Save writes only what this person changed.
@@ -40,6 +44,17 @@ function ruleRow(moduleId, r, vm) {
   return `<div class="table-rules-rule"><div class="table-rules-control">${control}</div>${notes}</div>`;
 }
 
+function presetsHTML(vm) {
+  const name = id => loc(id ? `presets.${id}` : "presets.custom");
+  const current = `<p class="table-rules-preset-current">${esc(game.i18n.format("TABLERULES.presets.current", { name: name(vm.preset) }))}</p>`;
+  if (!vm.gm) return `<div class="table-rules-presets">${current}</div>`;
+  const buttons = PRESETS.map(id => `<div class="table-rules-preset">`
+    + `<button type="button" data-action="preset" data-preset="${esc(id)}"${vm.preset === id ? " aria-pressed=\"true\"" : ""}>${esc(name(id))}</button>`
+    + `<p class="hint">${esc(loc(`presets.${id}Hint`))}</p></div>`).join("");
+  return `<fieldset class="table-rules-presets"><legend>${esc(loc("presets.legend"))}</legend>${current}${buttons}`
+    + `<p class="hint">${esc(loc("presets.applyHint"))}</p></fieldset>`;
+}
+
 export function windowHTML(vm) {
   if (vm.private) return `<p class="table-rules-private">${esc(loc("private"))}</p>`;
   const master = vm.gm
@@ -60,6 +75,7 @@ export function windowHTML(vm) {
   return `
     <div class="table-rules-body">
       <div class="table-rules-master"><div class="table-rules-control">${master}</div><p class="hint">${esc(loc("masterHint"))}</p></div>
+      ${presetsHTML(vm)}
       ${windowSettings}
       ${sections}
     </div>
@@ -83,6 +99,15 @@ export function readForm(form) {
     }
   }
   return changes;
+}
+
+/** The window's preset button: one Save of the preset, then redraw so the window shows the new values. */
+export function presetAction(preset) {
+  return log().guard("preset", async () => {
+    const { rejected } = await applyPreset(preset);
+    if (rejected.length) ui.notifications.warn(loc("rejected"));
+    return this.render({ force: true });
+  });
 }
 
 let AppClass = null;
@@ -109,6 +134,7 @@ export function appClass() {
       },
       actions: {
         cancel: function () { return log().guard("cancel", () => this.close()); },
+        preset: function (event, target) { return presetAction.call(this, target?.dataset?.preset); },
         report: function () { return log().guard("report", () => log().openReport("error", { rules: rules() })); }
       }
     };

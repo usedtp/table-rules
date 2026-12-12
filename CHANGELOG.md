@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0
+- Presets in the Table Rules window (GM): one click sets every registered module's house rules for the night, in one Save.
+  - **Strict 2024 PHB:** house rules off. Every module follows the 2024 PHB. Your rule choices are kept for the next time house rules are on.
+  - **New players:** house rules on, set to cut bookkeeping and prompts: Light lasts until dismissed and an ally can hand an object over to be lit (Light Cantrip), and Push always goes the full 10 ft without asking (WM5E Auto Masteries). Every other rule goes back to its 2024 PHB value.
+  - The window shows which preset is in use, or Custom. Players see it too, read only.
+- For module authors: a rule can give its New players value with `presets: { newPlayers: value }`, so modules that register later are covered. New api: `PRESETS`, `applyPreset(preset, { notice })` (GM only) and `currentPreset()`. Contract 1 is unchanged; older registrations still work.
+
 ## 0.4.0
 - Requires usedtp Logger 1.9.0 and uses its shipped adapter (scripts/diag.mjs). Without the logger, a report now says it was not saved instead of "queued". Nothing else changes in play.
 

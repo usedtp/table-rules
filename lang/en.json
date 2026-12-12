@@ -24,6 +24,16 @@
       "error": "Error",
       "unclear": "Unclear"
     },
-    "rejected": "Some changes were not saved: they are not registered house rules or have a value the rule does not take. See usedtp Logger."
+    "rejected": "Some changes were not saved: they are not registered house rules or have a value the rule does not take. See usedtp Logger.",
+    "presets": {
+      "legend": "Presets",
+      "current": "In use: {name}",
+      "custom": "Custom",
+      "strict": "Strict 2024 PHB",
+      "strictHint": "House rules off: every module follows the 2024 PHB. Your rule choices are kept for later.",
+      "newPlayers": "New players",
+      "newPlayersHint": "House rules on, set to cut bookkeeping and prompts (for example, Light lasts until dismissed). Every other rule goes back to the 2024 PHB.",
+      "applyHint": "A preset is saved at once. Unsaved changes in this window are dropped."
+    }
   }
 }

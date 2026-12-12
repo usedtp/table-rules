@@ -11,24 +11,17 @@ export function setup() {
       lc: { id: "lc", active: true, version: "1.4.0" }
     }
   });
-  Object.assign(env, { defs: new Map(), writes: [], cards: [], hookCalls: [], failKey: null, registered: [] });
+  Object.assign(env, { writes: [], cards: [], hookCalls: [], failKey: null, registered: [] });
 
-  // KIT-GAP: user.isSelf.
-  for (const u of game.users.contents) Object.defineProperty(u, "isSelf", { get() { return game.user === u; } });
-
-  // KIT-GAP: setting definitions (game.settings.settings), registerMenu, and a write that fails on demand.
+  // Setting definitions are the kit's (game.settings.settings, menus); count writes and refuse one on demand.
   const s = game.settings;
-  const { register, set } = s;
-  s.settings = env.defs;
-  s.register = (m, k, d = {}) => { env.defs.set(`${m}.${k}`, d); register(m, k, d); };
-  s.registerMenu = (m, k, d) => env.defs.set(`menu:${m}.${k}`, d);
+  env.defs = s.settings;
+  const { set } = s;
   s.set = async (m, k, v) => {
     if (`${m}.${k}` === env.failKey) throw new Error("write refused");
     env.writes.push(`${m}.${k}=${v}`);
     return set(m, k, v);
   };
-  // KIT-GAP: game.settings.storage (the self-test removes its pretend settings from world storage).
-  s.storage = { get: () => ({ getSetting: () => null }) };
 
   // The shipped adapter (scripts/diag.mjs) asks UsedtpLogger.forModule; the kit puts it there. Count the calls.
   const logger = globalThis.UsedtpLogger;

@@ -13,6 +13,7 @@ Foundry VTT v14 module for dnd5e 6.x: one GM window for the house rules of usedt
 - One file while working: `node --test --test-reporter=spec tests/table-rules.test.mjs`; one test: add `--test-name-pattern "<part of the name>"`.
 - Before each commit: `npm run check` runs what CI runs (syntax, lint, tests, module.json and CHANGELOG, coverage floor).
 - Setup: tests/helpers/env.mjs on the shared kit v2 (`installWorld` from `usedtp-logger/test-kit`). Never mock `game`, `ui`, `Hooks`, `foundry` or `CONFIG` in a test file; add what the kit lacks to the helper with a `KIT-GAP:` comment.
+- Live self-test steps: write new ones with `t.check` (the list form: place, do, expect, never; usedtp-logger README, "Live steps: the list form"), copied from the closest passing step (`node node_modules/usedtp-logger/ci/live-steps.mjs --like "<words>"`). CI step livesteps refuses fixed waits (setTimeout, pause, sleep) in live step files and any rise above live-steps-baseline.json. A new kind of live fault is fixed in the kit, not with a note here.
 
 ## Rules for changes
 - Branch and PR; merge only after the "check / check" CI job passes.
